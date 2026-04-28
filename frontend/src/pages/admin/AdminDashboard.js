@@ -277,6 +277,9 @@ function AdminDashboard() {
           <Link to="/admin/customers" className="flex items-center gap-3 px-4 py-3 text-blue-600 hover:bg-blue-50 rounded-xl" data-testid="nav-customers">
             <Users size={20} /> Customers
           </Link>
+          <Link to="/admin/live-visitors" className="flex items-center gap-3 px-4 py-3 text-green-600 hover:bg-green-50 rounded-xl" data-testid="nav-live-visitors">
+            <Activity size={20} /> Live Visitors
+          </Link>
           <Link to="/admin/user-journey" className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl" data-testid="nav-user-journey">
             <Route size={20} /> User Journey
           </Link>

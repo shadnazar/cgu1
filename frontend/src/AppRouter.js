@@ -47,6 +47,7 @@ const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
 const AdminAIStudio = lazy(() => import('./pages/admin/AdminAIStudio'));
 const AdminConsultations = lazy(() => import('./pages/admin/AdminConsultations'));
 const AdminUserJourney = lazy(() => import('./pages/admin/AdminUserJourney'));
+const AdminLiveVisitors = lazy(() => import('./pages/admin/AdminLiveVisitors'));
 const AdminWhatsApp = lazy(() => import('./pages/admin/AdminWhatsApp'));
 const AdminReferrals = lazy(() => import('./pages/admin/AdminReferrals'));
 const AdminLandingPages = lazy(() => import('./pages/admin/AdminLandingPages'));
@@ -69,8 +70,7 @@ const EmployeeAnalytics = lazy(() => import('./pages/employee/EmployeeAnalytics'
 const EmployeeLandingPages = lazy(() => import('./pages/employee/EmployeeLandingPages'));
 const EmployeeConsultations = lazy(() => import('./pages/employee/EmployeeConsultations'));
 
-// Landing Page Funnel (problem-specific)
-const LandingPageFunnel = lazy(() => import('./pages/landing/LandingPageFunnel'));
+// Landing Page Funnel removed (per user request)
 
 // Legacy Landing Page (for backward compatibility with /lp/ URLs)
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -115,6 +115,7 @@ function App() {
         <Route path="/admin/ai-studio" element={<AdminLayout><AdminAIStudio /></AdminLayout>} />
         <Route path="/admin/consultations" element={<AdminLayout><AdminConsultations /></AdminLayout>} />
         <Route path="/admin/user-journey" element={<AdminLayout><AdminUserJourney /></AdminLayout>} />
+        <Route path="/admin/live-visitors" element={<AdminLayout><AdminLiveVisitors /></AdminLayout>} />
         <Route path="/admin/whatsapp" element={<AdminLayout><AdminWhatsApp /></AdminLayout>} />
         <Route path="/admin/referrals" element={<AdminLayout><AdminReferrals /></AdminLayout>} />
         <Route path="/admin/landing-pages" element={<AdminLayout><AdminLandingPages /></AdminLayout>} />
@@ -278,13 +279,8 @@ function App() {
                 </PublicLayout>
               } />
               
-              {/* Landing Page Funnels - Must be BEFORE /:state/:city to avoid conflicts */}
-              {/* Problem-specific landing pages: /{slug}, /{slug}/product, /{slug}/order-success/:orderId */}
-              <Route path="/:slug/*" element={
-                <Suspense fallback={<PageLoader />}>
-                  <LandingPageFunnel />
-                </Suspense>
-              } />
+              {/* Landing Page Funnel route removed — was matching every unmatched
+                  path and conflicting with real routes. */}
             </Routes>
           </TrackingProvider>
         } />

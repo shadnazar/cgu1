@@ -7,16 +7,6 @@ function PrivacyPage() {
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4"><BackButton /></div>
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 py-4">
-          <Link to="/" className="flex items-center gap-2 text-gray-600 hover:text-gray-900">
-            <ChevronLeft size={20} />
-            <span>Back to Home</span>
-          </Link>
-        </div>
-      </div>
-
       <div className="max-w-3xl mx-auto px-4 py-8">
         <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm">
           <div className="flex items-center gap-3 mb-6">

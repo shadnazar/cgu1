@@ -240,6 +240,18 @@ backend:
           comment: "✅ PASS - Referral system working. GET /api/referral/stats/{phone} returns referral statistics. GET /api/admin/referrals lists all referrals for admin. Order creation automatically generates referral codes and links. Minor: Some referral endpoints require proper request body validation (422 errors are validation issues, not missing functionality)."
 
 frontend:
+  - task: "Niche switcher component (pill-style)"
+    implemented: false
+    working: false
+    file: "frontend/src/layouts/PublicLayout.js"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL: PublicLayout is using NicheCardSwitcher (image cards) instead of NicheSwitcher (pill-style). Review request expects pill-style switcher with data-testid='niche-pill-{slug}' but app uses card-style with data-testid='niche-card-{slug}'. Line 55 of PublicLayout.js needs to be changed from <NicheCardSwitcher /> to <NicheSwitcher />."
+  
   - task: "Cache layer for instant page revisit"
     implemented: true
     working: "NA"
@@ -251,6 +263,66 @@ frontend:
         - working: "NA"
           agent: "main"
           comment: "Upgraded apiCache with localStorage persistence + 5min TTL + peek() for instant first paint. CartPage, Homepage, SkincareHome, CosmeticsHome, ProductDetailPage all updated"
+  
+  - task: "Static pages back button"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AboutPage.js, ContactPage.js, etc."
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - All static pages (/track-order, /about, /contact, /privacy, /terms, /refund-policy, /shipping-policy) have exactly ONE back button. No duplicate 'Back to Home' links found."
+  
+  - task: "Cart page no blocking spinner"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/CartPage.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Cart page renders without full-page blocking spinner. Shows 'Your cart is empty' message immediately."
+  
+  - task: "Admin Products niche filter pills"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/admin/AdminProducts.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Admin Products page has niche filter pills (All / ✨ Anti-Aging / 💧 Skincare / 💄 Cosmetics) with data-testid attributes. Filtering works correctly."
+  
+  - task: "Admin Live Visitors page"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/admin/AdminLiveVisitors.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Admin Live Visitors page renders with stat cards (Live now: 0, Total visits: 2, Discounts claimed: 2, Cookie accepted: 0), 'Visitors right now — by page' section, filter pills (All / Claimed discount / Cookie accepted / Mobile / Desktop), and recent visitors table with 2 visitor rows."
+  
+  - task: "Admin authentication"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/admin/AdminLogin.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Admin login with password 'celestaglow2024' works correctly and redirects to /admin/dashboard."
 
 metadata:
   created_by: "main_agent"
@@ -260,17 +332,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Products API per niche (anti-aging | skincare | cosmetics)"
-    - "Niches + Concerns + Categories endpoints"
-    - "Cart validation + coupon flow"
-    - "Order creation + status update + tracking"
-    - "Live visitor tracking + user behavior"
-    - "Admin authentication + employee auth + per-page permissions"
-    - "Customer account (cart + orders + login)"
-    - "Referrals system"
-  stuck_tasks: []
+    - "Niche switcher component (pill-style)"
+  stuck_tasks:
+    - "Niche switcher component (pill-style)"
   test_all: false
-  test_priority: "high_first"
+  test_priority: "critical_first"
 
 agent_communication:
     - agent: "main"
@@ -316,3 +382,42 @@ agent_communication:
         
         🚀 RECOMMENDATION: All core backend functionality is working correctly. 
         The system is ready for production use. Optional integrations can be configured later.
+    - agent: "testing"
+      message: |
+        🔴 COMPREHENSIVE UI REGRESSION TEST COMPLETED - CRITICAL ISSUE FOUND
+        
+        ❌ CRITICAL FAILURE:
+        • Niche switcher component: PublicLayout.js is using NicheCardSwitcher (image cards) 
+          instead of NicheSwitcher (pill-style buttons). Review request expects pill-style 
+          switcher with "Anti-Aging | Skincare | Cosmetics" pills at the top.
+        • Current: <NicheCardSwitcher /> with data-testid="niche-card-{slug}"
+        • Expected: <NicheSwitcher /> with data-testid="niche-pill-{slug}"
+        • Fix: Change line 55 in /app/frontend/src/layouts/PublicLayout.js from 
+          <NicheCardSwitcher /> to <NicheSwitcher /> and update import on line 4.
+        
+        ✅ PASSING TESTS:
+        • Static pages: All 7 pages (/track-order, /about, /contact, /privacy, /terms, 
+          /refund-policy, /shipping-policy) have exactly ONE back button ✅
+        • Cart page: No full-page blocking spinner, renders immediately ✅
+        • Checkout page: Loads with address form ✅
+        • Admin login: Works with password 'celestaglow2024' ✅
+        • Admin Products: Niche filter pills (All / ✨ Anti-Aging / 💧 Skincare / 💄 Cosmetics) working ✅
+        • Admin Live Visitors: Stat cards, filter pills, visitor table all working ✅
+        • Console errors: No RED console errors found ✅
+        
+        ⚠️ BLOCKED TESTS (due to missing niche switcher):
+        • Cannot test /skincare navigation (no Skincare pill to click)
+        • Cannot test /cosmetics navigation (no Cosmetics pill to click)
+        • Cannot test concern pages (cannot navigate to /skincare first)
+        • Cannot test product detail pages (no products visible without niche navigation)
+        • Cannot test Add to Cart (no products to add)
+        • Discount popup is blocking interactions (intercepts pointer events)
+        
+        📊 TEST COVERAGE:
+        • Section A (Public site): 3/9 PASS, 1/9 CRITICAL FAIL, 5/9 BLOCKED
+        • Section B (Caching): NOT TESTED (blocked by niche switcher issue)
+        • Section C (Admin panel): 3/3 PASS
+        • Section D (Console errors): PASS
+        • Section E (Mobile): NOT TESTED
+        
+        🚨 NEXT ACTION: Fix the niche switcher component issue first, then re-test all blocked flows.

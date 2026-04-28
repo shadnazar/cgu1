@@ -5,6 +5,7 @@ import { ShoppingCart, Trash2, Minus, Plus, ChevronRight, Shield, Truck, Tag, Ar
 import { getCart, saveCart } from './Homepage';
 import { useTracking } from '../providers/TrackingProvider';
 import ReviewsCarousel from '../components/ReviewsCarousel';
+import { cachedGet, peek } from '../utils/apiCache';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -34,7 +35,11 @@ function CartPage() {
       const res = await axios.post(`${API}/api/cart/validate`, { items: cart.items, coupon_code: couponCodeToUse, payment_method: 'prepaid' });
       setCartData(res.data);
       if (initialLoadRef.current) {
-        const [allProds, comboRes] = await Promise.all([axios.get(`${API}/api/products`), axios.get(`${API}/api/combos`)]);
+        // Use cache first — these endpoints rarely change so we keep them for 5 mins
+        const [allProds, comboRes] = await Promise.all([
+          cachedGet(`${API}/api/products`).then(r => ({ data: r.data })),
+          cachedGet(`${API}/api/combos`).then(r => ({ data: r.data })),
+        ]);
         const cartSlugs = new Set(cart.items.map(i => i.product_slug).filter(Boolean));
         const cartCombos = cart.items.map(i => i.combo_id).filter(Boolean);
 
@@ -99,7 +104,9 @@ function CartPage() {
 
   useEffect(() => { validateCart(); }, []);
   useEffect(() => {
-    axios.get(`${API}/api/coupons/public`).then(r => setPublicCoupons(r.data || [])).catch(() => setPublicCoupons([]));
+    cachedGet(`${API}/api/coupons/public`)
+      .then(r => setPublicCoupons(r.data || []))
+      .catch(() => setPublicCoupons([]));
   }, []);
 
   // Auto-apply ONLY the coupon claimed via the discount popup (localStorage `discountClaimed`).
@@ -176,7 +183,52 @@ function CartPage() {
     navigate('/checkout', { state: { cartData, paymentMethod: 'prepaid', coupon: appliedCoupon } });
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-stone-50"><div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) {
+    // Render a lightweight skeleton instead of a full-page spinner so the page feels instant
+    const cartItems = getCart().items || [];
+    if (cartItems.length === 0) {
+      return (
+        <div className="min-h-screen bg-stone-50 flex items-center justify-center px-4">
+          <div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      );
+    }
+    return (
+      <div className="min-h-screen bg-stone-50" data-testid="cart-page-loading">
+        <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
+          <div className="flex items-center gap-3 mb-5">
+            <button onClick={() => window.history.back()} className="p-2 hover:bg-white rounded-xl"><ArrowLeft size={20} /></button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900">Shopping Cart</h1>
+              <p className="text-xs text-gray-400">{cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2 space-y-3">
+              {cartItems.map((_, i) => (
+                <div key={i} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex gap-3.5 animate-pulse">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 bg-stone-100 rounded-xl flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="h-4 bg-stone-100 rounded w-2/3 mb-2" />
+                    <div className="h-3 bg-stone-100 rounded w-1/3 mb-3" />
+                    <div className="h-7 bg-stone-100 rounded w-32" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="lg:col-span-1">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm animate-pulse">
+                <div className="h-5 bg-stone-100 rounded w-1/2 mb-4" />
+                <div className="h-4 bg-stone-100 rounded w-full mb-2" />
+                <div className="h-4 bg-stone-100 rounded w-full mb-2" />
+                <div className="h-10 bg-stone-100 rounded w-full mt-5" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!cartData || !cartData.items?.length) {
     return (

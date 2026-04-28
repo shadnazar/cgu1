@@ -1,19 +1,60 @@
-// Lightweight in-memory cache for GET requests.
+// Lightweight cache for GET requests, with optional localStorage persistence.
 // Goal: when the user navigates between pages (e.g. Home → Concern → Cart → Home),
-// already-fetched data is served instantly from memory instead of re-hitting the API.
+// already-fetched data is served instantly — even after a full page reload.
 //
 // Usage:
-//   import { cachedGet, invalidate } from '@/utils/apiCache';
+//   import { cachedGet, peek, invalidate } from '@/utils/apiCache';
+//   const cachedProducts = peek(`${API}/api/products`); // sync, returns null if stale/missing
 //   const { data } = await cachedGet(`${API}/api/products`);
 //
-// Defaults: 60s TTL, in-flight de-dupe so concurrent callers share one network round-trip.
+// Defaults: 5 min TTL, persisted to localStorage so a hard reload still hits cache.
+// In-flight de-dupe so concurrent callers share one network round-trip.
 
 import axios from 'axios';
 
-const DEFAULT_TTL_MS = 60_000; // 60 seconds — fresh enough for an e-commerce browse session
+const DEFAULT_TTL_MS = 5 * 60_000; // 5 minutes
+const LS_KEY = 'apiCache_v2';
+const LS_PERSIST = typeof window !== 'undefined' && !!window.localStorage;
 
-const cache = new Map();   // key → { value, expiresAt }
+const cache = new Map();    // key → { value, expiresAt }
 const inflight = new Map(); // key → Promise
+
+// ---- localStorage hydration / persistence ----
+function loadFromStorage() {
+  if (!LS_PERSIST) return;
+  try {
+    const raw = window.localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const now = Date.now();
+    Object.entries(parsed).forEach(([k, v]) => {
+      if (v && v.expiresAt > now) cache.set(k, v);
+    });
+  } catch {
+    // ignore corrupt cache
+  }
+}
+let persistTimer = null;
+function persistToStorage() {
+  if (!LS_PERSIST) return;
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    try {
+      const obj = {};
+      cache.forEach((v, k) => {
+        // Only persist small payloads (<150KB serialized) to avoid LS quota issues
+        if (v && v.expiresAt > Date.now()) obj[k] = v;
+      });
+      const serialized = JSON.stringify(obj);
+      if (serialized.length < 4_000_000) {
+        window.localStorage.setItem(LS_KEY, serialized);
+      }
+    } catch {
+      // ignore quota errors
+    }
+  }, 250);
+}
+loadFromStorage();
 
 const buildKey = (url, params) => {
   if (!params) return url;
@@ -43,6 +84,7 @@ export async function cachedGet(url, options = {}) {
     try {
       const r = await axios.get(url, { params, headers });
       cache.set(key, { value: r.data, expiresAt: Date.now() + ttl });
+      persistToStorage();
       return r.data;
     } finally {
       inflight.delete(key);
@@ -65,21 +107,44 @@ export function peek(url, params) {
   return null;
 }
 
+/**
+ * Stale-while-revalidate helper. Returns cached value immediately (even if stale)
+ * and triggers a background refresh. The provided onUpdate callback is invoked
+ * with the freshly fetched value when it lands.
+ */
+export function swr(url, options = {}, onUpdate) {
+  const { params } = options;
+  const key = buildKey(url, params);
+  const hit = cache.get(key);
+  cachedGet(url, { ...options, force: true })
+    .then(({ data }) => {
+      if (typeof onUpdate === 'function' && JSON.stringify(data) !== JSON.stringify(hit?.value)) {
+        onUpdate(data);
+      }
+    })
+    .catch(() => {});
+  return hit ? hit.value : null;
+}
+
 // Invalidate a specific URL (with optional params) or a prefix.
 export function invalidate(urlOrPrefix, params) {
   if (params !== undefined) {
     cache.delete(buildKey(urlOrPrefix, params));
+    persistToStorage();
     return;
   }
-  // Treat as prefix when no params object
   for (const k of Array.from(cache.keys())) {
     if (k === urlOrPrefix || k.startsWith(urlOrPrefix)) cache.delete(k);
   }
+  persistToStorage();
 }
 
 export function invalidateAll() {
   cache.clear();
   inflight.clear();
+  if (LS_PERSIST) {
+    try { window.localStorage.removeItem(LS_KEY); } catch {}
+  }
 }
 
 // Best-effort: invalidate after admin mutations

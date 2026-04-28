@@ -9,7 +9,7 @@ import CircularCategoryStrip from '../components/CircularCategoryStrip';
 import { DermatologistSection, FaqSection } from '../components/NicheSections';
 import ReviewsCarousel from '../components/ReviewsCarousel';
 import { ProductCard } from './ConcernCategoryPage';
-import { cachedGet } from '../utils/apiCache';
+import { cachedGet, peek } from '../utils/apiCache';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const FALLBACK = {
@@ -32,10 +32,13 @@ const FALLBACK = {
 };
 
 export default function SkincareHome() {
-  const [products, setProducts] = useState([]);
-  const [concerns, setConcerns] = useState([]);
-  const [settings, setSettings] = useState({});
-  const [loading, setLoading] = useState(true);
+  const _cp = peek(`${API}/api/products?niche=skincare`) || [];
+  const _cc = peek(`${API}/api/concerns`) || [];
+  const _cs = peek(`${API}/api/site-settings`) || {};
+  const [products, setProducts] = useState(_cp);
+  const [concerns, setConcerns] = useState(_cc);
+  const [settings, setSettings] = useState(_cs);
+  const [loading, setLoading] = useState(_cp.length === 0);
 
   useEffect(() => {
     let cancelled = false;

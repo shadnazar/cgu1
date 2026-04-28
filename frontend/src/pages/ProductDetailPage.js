@@ -5,6 +5,7 @@ import { Star, ChevronLeft, ChevronRight, Shield, Truck, Award, Clock, Check, Sp
 import { addToCart, addComboToCart, getCart, saveCart } from './Homepage';
 import { useTracking } from '../providers/TrackingProvider';
 import ReviewsCarousel from '../components/ReviewsCarousel';
+import { cachedGet } from '../utils/apiCache';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -87,7 +88,11 @@ function ProductDetailPage() {
     const load = async () => {
       setLoading(true); setImgIdx(0);
       try {
-        const [p, all, c] = await Promise.all([axios.get(`${API}/api/products/${slug}`), axios.get(`${API}/api/products`), axios.get(`${API}/api/combos`)]);
+        const [p, all, c] = await Promise.all([
+          cachedGet(`${API}/api/products/${slug}`),
+          cachedGet(`${API}/api/products`),
+          cachedGet(`${API}/api/combos`),
+        ]);
         setProduct(p.data); setAllProducts(all.data.filter(x => x.slug !== slug)); setCombos(c.data);
         // Track recently-viewed slugs (last 8) in sessionStorage so cart can recommend
         try {

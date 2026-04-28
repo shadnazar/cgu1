@@ -9,7 +9,7 @@ import CircularCategoryStrip from '../components/CircularCategoryStrip';
 import { DermatologistSection, FaqSection } from '../components/NicheSections';
 import ReviewsCarousel from '../components/ReviewsCarousel';
 import { ProductCard } from './ConcernCategoryPage';
-import { cachedGet } from '../utils/apiCache';
+import { cachedGet, peek } from '../utils/apiCache';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const FALLBACK = {
@@ -32,10 +32,21 @@ const FALLBACK = {
 };
 
 export default function CosmeticsHome() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [settings, setSettings] = useState({});
-  const [loading, setLoading] = useState(true);
+  const _cp = peek(`${API}/api/products?niche=cosmetics`) || [];
+  const _cc = peek(`${API}/api/categories`) || [];
+  const _cs = peek(`${API}/api/site-settings`) || {};
+  const [products, setProducts] = useState(_cp);
+  const [categories, setCategories] = useState(
+    _cc.filter(x => x.niche === 'cosmetics' || x.group === 'cosmetics')
+       .map(x => ({
+         ...x,
+         accent_from: x.accent_from || '#fce7f3',
+         accent_to: x.accent_to || '#fbcfe8',
+         accent_text: x.accent_text || '#831843',
+       }))
+  );
+  const [settings, setSettings] = useState(_cs);
+  const [loading, setLoading] = useState(_cp.length === 0);
 
   useEffect(() => {
     let cancelled = false;

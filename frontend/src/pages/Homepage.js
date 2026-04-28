@@ -10,7 +10,7 @@ import HeroCarousel from '../components/HeroCarousel'; // eslint-disable-line no
 import { ProductCard } from './ConcernCategoryPage';
 import { playCartSound } from '../utils/cartSound';
 import ReviewsCarousel from '../components/ReviewsCarousel';
-import { cachedGet } from '../utils/apiCache';
+import { cachedGet, peek } from '../utils/apiCache';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const ACCENT = '#0f766e';
@@ -72,10 +72,14 @@ export { getCart, saveCart, addToCart, addComboToCart, setProductQty, getProduct
  */
 function Homepage() {
   const { trackAction } = useTracking();
-  const [products, setProducts] = useState([]);
-  const [combos, setCombos] = useState([]);
-  const [settings, setSettings] = useState({});
-  const [loading, setLoading] = useState(true);
+  // Seed from persistent cache so the page paints instantly on revisit
+  const _cachedProducts = peek(`${API}/api/products?niche=anti-aging`) || [];
+  const _cachedCombos = peek(`${API}/api/combos`) || [];
+  const _cachedSettings = peek(`${API}/api/site-settings`) || {};
+  const [products, setProducts] = useState(_cachedProducts);
+  const [combos, setCombos] = useState(_cachedCombos);
+  const [settings, setSettings] = useState(_cachedSettings);
+  const [loading, setLoading] = useState(_cachedProducts.length === 0);
 
   useEffect(() => {
     let cancelled = false;
